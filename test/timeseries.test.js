@@ -85,6 +85,11 @@ describe('endpoints', () => {
         assert.deepEqual(timeseries.endpoints(database, { ...options, tls: true }).external, external)
         assert.equal(timeseries.endpoints(database, { ...options, letsencrypt: true, tls: false }).external.protocol, 'ws')
     })
+
+    it('advertises the configured external port when nginx-proxy listens on another port', () => {
+        assert.equal(timeseries.endpoints(database, { ...options, externalPort: 8080 }).external.port, 8080)
+        assert.equal(timeseries.endpoints(database, { ...options, tls: true, externalPort: 8443 }).external.port, 8443)
+    })
 })
 
 describe('vhost files', () => {
