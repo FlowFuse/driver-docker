@@ -3,6 +3,8 @@ const FormData = require('form-data')
 const Docker = require('dockerode')
 const { WebSocket } = require('ws')
 
+const timeseries = require('./lib/timeseries')
+
 /**
  * @typedef {object} accessToken
  * @property {string} [scheme] - auth scheme, e.g. 'Bearer'. Basic auth is currently rejected.
@@ -282,6 +284,13 @@ const createMQttTopicAgent = async (broker) => {
  * @memberof forge.containers.drivers
  *
  */
+const timeseriesApi = timeseries.createApi(() => ({
+    docker: this._docker,
+    app: this._app,
+    network: this._network,
+    options: this._app.config.driver.options?.timeseries || {}
+}))
+
 module.exports = {
     /**
      * Initialises this driver
@@ -880,6 +889,9 @@ module.exports = {
             }
         }
     },
+
+    // Time-series databases
+    ...timeseriesApi,
 
     // Resources API
     resources: async (project) => {
