@@ -38,26 +38,21 @@ driver:
   type: docker
   options:
     timeseries:
-      domain: example.com
+      domain: ts.example.com
       network: flowforge
-      letsencrypt: true
-      vhostDir: /etc/nginx/vhost.d
 ```
 
- - `domain` is required. Each server is published at `<slug>.<domain>`
+ - `domain` is optional. Each server is published at `<team hashid>.<domain>` (default: `ts.` followed by the forge `domain`)
  - `network` is the Docker network the servers join (default: the compose network the driver detected)
- - `letsencrypt` adds `LETSENCRYPT_HOST` so acme-companion requests a certificate for each server host (default: false)
- - `tls` serves the server hosts over https, so the external endpoint is `wss` on port 443 instead of `ws` on port 80 (default: the value of `letsencrypt`)
- - `vhostDir` is the nginx-proxy `vhost.d` directory shared with forge (default: `/etc/nginx/vhost.d`)
+ - `tls` serves the server hosts over https, so the external endpoint is `wss` on port 443 instead of `ws` on port 80 (default: true)
  - `externalPort` is the port devices connect to when nginx-proxy is published on a port other than 80 or 443 (default: 443 with `tls`, otherwise 80)
  - `readyTimeout` is how many milliseconds to wait for a new server to become healthy (default: 120000)
 
-Each server runs `questdb/questdb:10.2.0` unless forge asks for another image, in a container and named volume called `ts-<slug>`. Hosted instances reach it at `ts-<slug>:9000` over the compose network.
+Each server runs `questdb/questdb:10.2.0` unless forge asks for another image, in a container and named volume called `ts-<team hashid, lowercase>`. CPU and memory limits come from the `timeseries.size` forge setting. Docker volumes have no size limit, so `storage` is informational.
 
 ### What the compose setup must provide
 
  - The forge container needs the Docker socket, as it does for instances
- - The forge and nginx-proxy containers must mount the same `vhost.d` volume, at `vhostDir` in forge and `/etc/nginx/vhost.d` in nginx-proxy
  - nginx-proxy must be on the same network as the servers, and the DNS records for `*.<domain>` must point at it
 
-For every server the driver writes two files into `vhost.d`. The file named after the host adds exact-match locations for `/ping`, `/write/v4` and `/read/v1`, with WebSocket upgrade headers and a one hour read timeout. The `<host>_location` file makes every other path return 404, so the REST API and the web console are not reachable from outside.
+The driver sets `VIRTUAL_HOST`, `VIRTUAL_PORT` and `LETSENCRYPT_HOST` on each container, so nginx-proxy and acme-companion publish the host and request its certificate. Every QuestDB path is reachable through it, including the REST API, ILP over HTTP, QWP and the web console. PGWire and TCP ILP are disabled.
