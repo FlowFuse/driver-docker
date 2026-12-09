@@ -3,9 +3,8 @@ const { describe, it } = require('node:test')
 
 const timeseries = require('../lib/timeseries')
 
-const database = { Team: { hashid: 'TeamHash1' }, image: null }
+const database = { Team: { hashid: 'TeamHash1' } }
 const credentials = { username: 't_dockertest01', password: 'pass-1' }
-const size = { cpu: 0.5, memory: '2Gi', storage: '20Gi' }
 
 function notFound () {
     return Object.assign(new Error('not found'), { statusCode: 404 })
@@ -92,7 +91,7 @@ describe('time-series driver methods', () => {
 
     it('creates a server and returns its endpoints', async () => {
         const { docker, api } = setup()
-        const result = await api.createTimeseriesDatabase(database, { credentials, size })
+        const result = await api.createTimeseriesDatabase(database, { credentials })
         assert.deepEqual(result.endpoints, {
             external: { protocol: 'wss', host: 'teamhash1.ts.example.com', port: 443 }
         })
@@ -102,11 +101,31 @@ describe('time-series driver methods', () => {
         await api.removeTimeseriesDatabase(database)
     })
 
+    it('runs the default image and size', async () => {
+        const { docker, api } = setup()
+        await api.createTimeseriesDatabase(database, { credentials })
+        const spec = docker.containers.get('ts-teamhash1').spec
+        assert.equal(spec.Image, timeseries.DEFAULT_IMAGE)
+        assert.equal(spec.HostConfig.Memory, 2 * 1024 ** 3)
+        assert.equal(spec.HostConfig.NanoCpus, 1e9)
+        await api.removeTimeseriesDatabase(database)
+    })
+
+    it('uses the image and size from the driver options', async () => {
+        const { docker, api } = setup({ image: 'questdb/questdb:10.3.0', size: { cpu: 0.5, memory: '1Gi' } })
+        await api.createTimeseriesDatabase(database, { credentials })
+        const spec = docker.containers.get('ts-teamhash1').spec
+        assert.equal(spec.Image, 'questdb/questdb:10.3.0')
+        assert.equal(spec.HostConfig.Memory, 1024 ** 3)
+        assert.equal(spec.HostConfig.NanoCpus, 0.5e9)
+        await api.removeTimeseriesDatabase(database)
+    })
+
     it('keeps the volume and reuses the container when called again', async () => {
         const { docker, api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
+        await api.createTimeseriesDatabase(database, { credentials })
         const before = docker.containers.get('ts-teamhash1')
-        await api.createTimeseriesDatabase(database, { credentials, size })
+        await api.createTimeseriesDatabase(database, { credentials })
         assert.equal(docker.containers.get('ts-teamhash1'), before)
         await api.removeTimeseriesDatabase(database)
     })
@@ -114,7 +133,7 @@ describe('time-series driver methods', () => {
     it('removes only what it created when the server never becomes ready', async () => {
         const { docker, api } = setup()
         docker.healthExit = 1
-        await assert.rejects(api.createTimeseriesDatabase(database, { credentials, size }), /did not become ready/)
+        await assert.rejects(api.createTimeseriesDatabase(database, { credentials }), /did not become ready/)
         assert.equal(docker.containers.size, 0)
         assert.equal(docker.volumes.size, 0)
     })
@@ -123,14 +142,14 @@ describe('time-series driver methods', () => {
         const { docker, api } = setup()
         docker.volumes.add('ts-teamhash1')
         docker.healthExit = 1
-        await assert.rejects(api.createTimeseriesDatabase(database, { credentials, size }))
+        await assert.rejects(api.createTimeseriesDatabase(database, { credentials }))
         assert.equal(docker.containers.size, 0)
         assert.ok(docker.volumes.has('ts-teamhash1'))
     })
 
     it('suspends and resumes', async () => {
         const { api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
+        await api.createTimeseriesDatabase(database, { credentials })
         await api.suspendTimeseriesDatabase(database)
         assert.equal(await api.getTimeseriesDatabaseState(database), 'stopped')
         await api.resumeTimeseriesDatabase(database)
@@ -145,7 +164,7 @@ describe('time-series driver methods', () => {
 
     it('rotates credentials keeping image and limits', async () => {
         const { docker, api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
+        await api.createTimeseriesDatabase(database, { credentials })
         await api.rotateTimeseriesCredentials(database, { username: 't_dockertest01', password: 'pass-2' })
         const spec = docker.containers.get('ts-teamhash1').spec
         assert.ok(spec.Env.includes('QDB_HTTP_PASSWORD=pass-2'))
@@ -156,7 +175,7 @@ describe('time-series driver methods', () => {
 
     it('lists servers by team id and removes everything', async () => {
         const { docker, api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
+        await api.createTimeseriesDatabase(database, { credentials })
         assert.deepEqual(await api.listTimeseriesDatabases(), ['teamhash1'])
         await api.removeTimeseriesDatabase(database)
         assert.equal(docker.containers.size, 0)
@@ -166,7 +185,7 @@ describe('time-series driver methods', () => {
 
     it('uses the domain option over the default', async () => {
         const { docker, api } = setup({ domain: 'ts.flowfuse.com' })
-        const result = await api.createTimeseriesDatabase(database, { credentials, size })
+        const result = await api.createTimeseriesDatabase(database, { credentials })
         assert.equal(result.endpoints.external.host, 'teamhash1.ts.flowfuse.com')
         assert.ok(docker.containers.get('ts-teamhash1').spec.Env.includes('VIRTUAL_HOST=teamhash1.ts.flowfuse.com'))
         await api.removeTimeseriesDatabase(database)
@@ -175,6 +194,6 @@ describe('time-series driver methods', () => {
     it('requires a domain when the instance has none', async () => {
         const docker = fakeDocker()
         const api = timeseries.createApi(() => ({ docker, app: { log: { error () {} }, config: {} }, network: 'flowforge', options: {} }))
-        await assert.rejects(api.createTimeseriesDatabase(database, { credentials, size }), /domain is required/)
+        await assert.rejects(api.createTimeseriesDatabase(database, { credentials }), /domain is required/)
     })
 })

@@ -40,15 +40,21 @@ driver:
     timeseries:
       domain: ts.example.com
       network: flowforge
+      image: questdb/questdb:10.2.0
+      size:
+        cpu: 1
+        memory: 2Gi
 ```
 
  - `domain` is optional. Each server is published at `<team hashid>.<domain>` (default: `ts.` followed by the forge `domain`)
  - `network` is the Docker network the servers join (default: the compose network the driver detected)
  - `tls` serves the server hosts over https, so the external endpoint is `wss` on port 443 instead of `ws` on port 80 (default: true)
  - `externalPort` is the port devices connect to when nginx-proxy is published on a port other than 80 or 443 (default: 443 with `tls`, otherwise 80)
+ - `image` is the QuestDB image new servers run (default: `questdb/questdb:10.2.0`)
+ - `size` is the CPU and memory limit of every server, `{ cpu, memory, storage }` (default: `{ cpu: 1, memory: 2Gi, storage: 20Gi }`). Docker volumes have no size limit, so `storage` is not enforced
  - `readyTimeout` is how many milliseconds to wait for a new server to become healthy (default: 120000)
 
-Each server runs `questdb/questdb:10.2.0` unless forge asks for another image, in a container and named volume called `ts-<team hashid, lowercase>`. CPU and memory limits come from the `timeseries.size` forge setting. Docker volumes have no size limit, so `storage` is informational.
+Each server runs in a container and named volume called `ts-<team hashid, lowercase>`.
 
 ### What the compose setup must provide
 

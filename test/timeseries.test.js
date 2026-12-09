@@ -3,9 +3,9 @@ const { describe, it } = require('node:test')
 
 const timeseries = require('../lib/timeseries')
 
-const database = { Team: { hashid: 'TeamHash1' }, image: null }
+const database = { Team: { hashid: 'TeamHash1' } }
 const credentials = { username: 't_dockertest01', password: 'pass-1' }
-const size = { cpu: 1, memory: '1Gi', storage: '20Gi' }
+const size = timeseries.DEFAULT_SIZE
 const options = { domain: 'ts.example.com' }
 
 describe('memory sizes', () => {
