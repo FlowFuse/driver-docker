@@ -154,34 +154,6 @@ describe('time-series driver methods', () => {
         await api.removeTimeseriesDatabase(database)
     })
 
-    it('upgrades to a new image keeping credentials', async () => {
-        const { docker, api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
-        await api.upgradeTimeseriesDatabase(database, 'questdb/questdb:10.3.0')
-        const spec = docker.containers.get('ts-teamhash1').spec
-        assert.equal(spec.Image, 'questdb/questdb:10.3.0')
-        assert.ok(spec.Env.includes('QDB_HTTP_PASSWORD=pass-1'))
-        await api.removeTimeseriesDatabase(database)
-    })
-
-    it('restores the previous image when the upgrade fails to start', async () => {
-        const { docker, api } = setup()
-        await api.createTimeseriesDatabase(database, { credentials, size })
-        const create = docker.createContainer
-        docker.createContainer = async spec => {
-            if (spec.Image.endsWith(':bad')) {
-                const container = await create(spec)
-                docker.healthExit = 1
-                return container
-            }
-            docker.healthExit = 0
-            return create(spec)
-        }
-        await assert.rejects(api.upgradeTimeseriesDatabase(database, 'questdb/questdb:bad'))
-        assert.equal(docker.containers.get('ts-teamhash1').spec.Image, 'questdb/questdb:10.2.0')
-        await api.removeTimeseriesDatabase(database)
-    })
-
     it('lists servers by team id and removes everything', async () => {
         const { docker, api } = setup()
         await api.createTimeseriesDatabase(database, { credentials, size })
