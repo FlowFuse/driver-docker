@@ -78,16 +78,30 @@ function fakeDocker () {
 }
 
 describe('time-series driver methods', () => {
-    function setup (extra = {}) {
+    function setup (extra = {}, config = {}) {
         const docker = fakeDocker()
         const api = timeseries.createApi(() => ({
             docker,
-            app: { log: { error () {} }, config: { domain: 'example.com' } },
+            app: { log: { error () {} }, config: { domain: 'example.com', ...config } },
             network: 'flowforge',
             options: { readyTimeout: 100, ...extra }
         }))
         return { docker, api }
     }
+
+    it('returns a ws endpoint when the platform base URL is http', async () => {
+        const { api } = setup({}, { base_url: 'http://forge.example.com' })
+        const result = await api.createTimeseriesDatabase(database, { credentials })
+        assert.deepEqual(result.endpoints, {
+            external: { protocol: 'ws', host: 'teamhash1.ts.example.com', port: 80 }
+        })
+    })
+
+    it('returns a wss endpoint when the platform base URL is https', async () => {
+        const { api } = setup({}, { base_url: 'https://forge.example.com' })
+        const result = await api.createTimeseriesDatabase(database, { credentials })
+        assert.equal(result.endpoints.external.protocol, 'wss')
+    })
 
     it('creates a server and returns its endpoints', async () => {
         const { docker, api } = setup()

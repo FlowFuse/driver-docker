@@ -64,13 +64,12 @@ describe('endpoints', () => {
         })
     })
 
-    it('uses ws on port 80 without TLS', () => {
-        assert.deepEqual(timeseries.endpoints(database, { ...options, tls: false }).external, { protocol: 'ws', host: 'teamhash1.ts.example.com', port: 80 })
+    it('uses ws on port 80 when the platform is not secure', () => {
+        assert.deepEqual(timeseries.endpoints(database, { ...options, secure: false }).external, { protocol: 'ws', host: 'teamhash1.ts.example.com', port: 80 })
     })
 
     it('advertises the configured external port', () => {
         assert.equal(timeseries.endpoints(database, { ...options, externalPort: 8443 }).external.port, 8443)
-        assert.equal(timeseries.endpoints(database, { ...options, tls: false, externalPort: 8080 }).external.port, 8080)
-        assert.equal(timeseries.endpoints(database, { ...options, tls: null }).external.protocol, 'ws')
+        assert.equal(timeseries.endpoints(database, { ...options, secure: false, externalPort: 8080 }).external.port, 8080)
     })
 })

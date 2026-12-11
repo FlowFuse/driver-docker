@@ -48,8 +48,9 @@ driver:
 
  - `domain` is optional. Each server is published at `<team hashid>.<domain>` (default: `ts.` followed by the forge `domain`)
  - `network` is the Docker network the servers join (default: the compose network the driver detected)
- - `tls` serves the server hosts over https, so the external endpoint is `wss` on port 443 instead of `ws` on port 80 (default: true)
- - `externalPort` is the port devices connect to when nginx-proxy is published on a port other than 80 or 443 (default: 443 with `tls`, otherwise 80)
+ - `externalPort` is the port devices connect to when nginx-proxy is published on a port other than 80 or 443 (default: 443 when `base_url` is https, otherwise 80)
+
+The external endpoint is `wss` when the platform `base_url` is https and `ws` when it is http.
  - `image` is the QuestDB image new servers run (default: `questdb/questdb:10.2.0`)
  - `size` is the CPU and memory limit of every server, `{ cpu, memory, storage }` (default: `{ cpu: 1, memory: 2Gi, storage: 20Gi }`). Docker volumes have no size limit, so `storage` is not enforced
  - `readyTimeout` is how many milliseconds to wait for a new server to become healthy (default: 120000)
