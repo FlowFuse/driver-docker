@@ -28,3 +28,38 @@ driver:
 ### Configuration via environment variables
 
  - `DOCKER_SOCKET` - Path to docker unix domain socket
+
+## Time-series databases
+
+The driver can run one QuestDB server per team (QuestDB 10.0 or later, accessed over QWP). It is enabled by the forge `timeseries` configuration and uses the `driver.options.timeseries` settings below.
+
+```yaml
+driver:
+  type: docker
+  options:
+    timeseries:
+      domain: ts.example.com
+      network: flowforge
+      image: questdb/questdb:10.2.0
+      size:
+        cpu: 1
+        memory: 2Gi
+```
+
+ - `domain` is optional. Each server is published at `<team hashid>.<domain>` (default: `ts.` followed by the forge `domain`)
+ - `network` is the Docker network the servers join (default: the compose network the driver detected)
+ - `externalPort` is the port devices connect to when nginx-proxy is published on a port other than 80 or 443 (default: 443 when `base_url` is https, otherwise 80)
+
+The external endpoint is `wss` when the platform `base_url` is https and `ws` when it is http.
+ - `image` is the QuestDB image new servers run (default: `questdb/questdb:10.2.0`)
+ - `size` is the CPU and memory limit of every server, `{ cpu, memory, storage }` (default: `{ cpu: 1, memory: 2Gi, storage: 20Gi }`). Docker volumes have no size limit, so `storage` is not enforced
+ - `readyTimeout` is how many milliseconds to wait for a new server to become healthy (default: 120000)
+
+Each server runs in a container and named volume called `ts-<team hashid, lowercase>`.
+
+### What the compose setup must provide
+
+ - The forge container needs the Docker socket, as it does for instances
+ - nginx-proxy must be on the same network as the servers, and the DNS records for `*.<domain>` must point at it
+
+The driver sets `VIRTUAL_HOST`, `VIRTUAL_PORT` and `LETSENCRYPT_HOST` on each container, so nginx-proxy and acme-companion publish the host and request its certificate. Every QuestDB path is reachable through it, including the REST API, ILP over HTTP, QWP and the web console. PGWire and TCP ILP are disabled.
