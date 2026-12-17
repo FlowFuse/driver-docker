@@ -1,6 +1,6 @@
 {
     "name": "@flowfuse/driver-docker",
-    "version": "3.3.2",
+    "version": "3.4.0",
     "description": "Docker driver for FlowFuse",
     "main": "docker.js",
     "scripts": {
@@ -30,6 +30,6 @@
         "eslint": "^9.39.2",
         "eslint-plugin-no-only-tests": "^3.3.0",
         "globals": "^16.5.0",
-        "neostandard": "^0.12.2"
+        "neostandard": "^0.14.2"
     }
 }
