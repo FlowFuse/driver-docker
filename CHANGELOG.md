@@ -1,3 +1,12 @@
+#### 3.4.0: Release
+
+ - Bump the dev-dependencies group across 1 directory with 2 updates (#258)
+ - Bump protobufjs from 7.6.5 to 7.6.6 (#276)
+ - Bump JS-DevTools/npm-publish from 4.1.5 to 4.1.6 (#273)
+ - Bump actions/setup-node from 7.1.0 to 7.2.0 (#272)
+ - Bump minimatch from 11.0.9 to 11.0.10 (#271)
+ - Bump cross-spawn from 7.0.6 to 7.1.2 (#270)
+
 #### 3.3.2: Release
 
 
